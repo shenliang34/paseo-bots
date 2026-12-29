@@ -22,6 +22,13 @@ export interface BotPlacement {
 
 const normalize = (path: string | null | undefined) => (path ?? "").replace(/[\\/]+$/, "");
 
+// The app presents C:/work while the Windows daemon returns C:\work.
+export function workspacePathKey(path: string) {
+  return /^(?:[A-Za-z]:[\\/]|[\\/]{2})/.test(path)
+    ? normalize(path).replace(/\\/g, "/").toLowerCase()
+    : path.replace(/\/+$/, "") || (path.startsWith("/") ? "/" : "");
+}
+
 /** Paseo label on delegated subagents (matches @getpaseo/protocol PARENT_AGENT_ID_LABEL). */
 export const PARENT_AGENT_LABEL = "paseo.parent-agent-id";
 
@@ -38,7 +45,7 @@ export function isNotBotChat(labels: Record<string, string> | null | undefined):
   return isSubagentLabels(labels) || !!labels?.[HELPER_LABEL];
 }
 
-export type BotWorkspaceIdentity = Pick<Bot, "id" | "name" | "cwd" | "chatWorkspace">;
+export type BotWorkspaceIdentity = Pick<Bot, "id" | "name" | "cwd" | "chatWorkspace" | "workspaceBinding">;
 
 /** Workspace metadata key holding the owning bot's id, so a renamed workspace stays the bot's. */
 export const BOT_WORKSPACE_METADATA = "paseo-bots.bot";
@@ -66,6 +73,8 @@ function workspaceBotId(workspace: Pick<BotWorkspaceCandidate, "metadata">): str
  *   marker or (for workspaces created before the marker) the bot's title.
  */
 export function isBotWorkspace(workspace: BotWorkspaceCandidate, bot: BotWorkspaceIdentity): boolean {
+  // A shared project is never owned by one bot. Only BOT_LABEL identifies its chats.
+  if (bot.workspaceBinding) return false;
   const dir = normalize(workspace.workspaceDirectory ?? workspace.projectRootPath);
   if (!dir) return false;
   if (bot.cwd) {
@@ -309,13 +318,29 @@ export function chatSettingsDrift(
   return provider || setup ? { provider, setup } : null;
 }
 
+async function chatWorkspace(api: ChatApi, input: StartChatInput): Promise<WorkspaceHandle> {
+  const { bot } = input;
+  if (bot.workspaceBinding) {
+    // Use the exact workspace even for /clear and handoffs. Do not tag or rename it.
+    const handle = api.workspaces.ref(bot.workspaceBinding.workspaceId);
+    const snapshot = await handle.refresh();
+    if (bot.hostId || !bot.cwd || !snapshot || snapshot.archivingAt || snapshot.background ||
+        workspaceBotId(snapshot) || workspacePathKey(snapshot.workspaceDirectory ?? snapshot.projectRootPath) !== workspacePathKey(bot.cwd)) {
+      throw new Error("The team's workspace is unavailable or has changed folders. Check the workspace before starting a chat.");
+    }
+    return handle;
+  }
+  const pinned = input.workspaceId ? await pinnedBotWorkspace(api, input.workspaceId, bot, input.placement) : null;
+  const workspace = pinned ?? (await ensureBotWorkspace(api, bot, input.placement));
+  if (pinned) await tagBotWorkspace(pinned, bot.id);
+  return workspace;
+}
+
 /** Creates a configured chat in the bot's workspace and optionally sends its first message. */
 export async function startBotChat(api: ChatApi, input: StartChatInput): Promise<string> {
   const { bot } = input;
   const model = bot.model ?? (await resolveDefaultModel(api, bot.provider));
-  const pinned = input.workspaceId ? await pinnedBotWorkspace(api, input.workspaceId, bot, input.placement) : null;
-  const workspace = pinned ?? (await ensureBotWorkspace(api, bot, input.placement));
-  if (pinned) await tagBotWorkspace(pinned, bot.id);
+  const workspace = await chatWorkspace(api, input);
   const agent = await workspace.agents.create({
     ...(input.agentId ? { agentId: input.agentId } : {}),
     config: buildAgentConfig(bot, input.library, model, input.systemPrompt, input.plugin, input.options),

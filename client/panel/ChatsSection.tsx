@@ -29,7 +29,7 @@ export function ChatsSection({ bot, localHost, sidebarPinned, onToggleSidebar, o
           />
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection
+      {!bot.workspaceBinding ? <SettingsSection
         title={t("chats.whereTitle")}
         info={t("chats.whereInfo")}
       >
@@ -45,7 +45,7 @@ export function ChatsSection({ bot, localHost, sidebarPinned, onToggleSidebar, o
             onValueChange={(chatWorkspace) => onPatch({ chatWorkspace })}
           />
         </SettingsCard>
-      </SettingsSection>
+      </SettingsSection> : null}
       {onToggleSidebar ? (
         <SettingsSection title={t("chats.sidebarTitle")} info={t("chats.sidebarInfo")}>
           <SettingsCard>

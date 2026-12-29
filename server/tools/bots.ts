@@ -12,12 +12,20 @@ import { defineTool, type ToolCaller } from "./mcp";
 
 // Other bots on this host: who they are, so a bot can hand work to the right one.
 
+/** A project handoff stays in its own workspace, even when two projects share a path. */
+async function peers({ bot, host }: ToolCaller) {
+  return (await host.bots()).filter((other) =>
+    other.id !== bot.id && !other.archived &&
+    other.workspaceBinding?.workspaceId === bot.workspaceBinding?.workspaceId,
+  );
+}
+
 export const listBots = defineTool({
   name: "list_bots",
   description: "List the other bots on this Paseo host: id, name, what each does. Use it before asking another bot for help.",
   input: z.object({}),
-  async run(_args, { bot, host }) {
-    const others = (await host.bots()).filter((entry) => entry.id !== bot.id && !entry.archived);
+  async run(_args, caller) {
+    const others = await peers(caller);
     if (others.length === 0) return "There are no other bots.";
     return others
       .map((entry) => {
@@ -138,7 +146,7 @@ export const askBot = defineTool({
   available: mayAsk,
   async run({ bot: wanted, message, chat_id: existingChatId, wait = true, notify = true }, caller) {
     const { bot, host, relay } = caller;
-    const others = (await host.bots()).filter((entry) => entry.id !== bot.id && !entry.archived);
+    const others = await peers(caller);
     const key = wanted.trim().toLowerCase();
     const exact = others.find((entry) => entry.id === wanted.trim());
     const named = others.filter((entry) => entry.name.trim().toLowerCase() === key);

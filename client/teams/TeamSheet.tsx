@@ -12,6 +12,7 @@ import { ColourRow, pickPicture, PictureSource } from "../panel/picture";
 import { canPickFiles } from "../web";
 import { useStrings } from "../i18n";
 import { teamStrings } from "../i18n/teams";
+import { workspaceStrings } from "../i18n/workspace-teams";
 
 type Colors = PluginTheme["colors"];
 
@@ -39,13 +40,15 @@ export function TeamSheet({
   onDelete?: () => void;
 }) {
   const t = useStrings(teamStrings);
+  const w = useStrings(workspaceStrings);
+  const [asTemplate, setAsTemplate] = useState(group?.asTemplate !== false);
   const toast = useToast();
   const [name, setName] = useState(group?.name ?? "");
   const [logo, setLogo] = useState<Logo>(() => (group ? teamLogoOf(group) : { seed: randomSeed(), palette: null, imageUrl: null }));
   const [memberIds, setMemberIds] = useState<string[]>(group ? [...new Set([...(group.leadId ? [group.leadId] : []), ...group.memberIds])] : []);
   const [leadId, setLeadId] = useState<string | null>(group?.leadId ?? null);
   const [instructions, setInstructions] = useState(group?.instructions ?? "");
-  const live = bots.filter((bot) => !bot.archived);
+  const live = bots.filter((bot) => !bot.archived && (group?.workspaceBinding ? memberIds.includes(bot.id) : !bot.workspaceBinding));
   const members = live.filter((bot) => memberIds.includes(bot.id));
   const lead = leadId && memberIds.includes(leadId) ? leadId : null;
 
@@ -62,6 +65,9 @@ export function TeamSheet({
         <View style={{ marginBottom: 24 }}>
           <SettingsCard>
             <InputField colors={colors} label={t("sheet.name")} initialValue={name} placeholder={t("sheet.namePlaceholder")} onChangeText={setName} />
+            {!group?.workspaceBinding ? (
+              <SettingsSwitch label={w("asTemplate")} hint={w("templateHint")} value={asTemplate} onValueChange={setAsTemplate} />
+            ) : <SettingsRow label={w("title")} hint={group.workspaceBinding.directory} />}
           </SettingsCard>
         </View>
         <SettingsSection title={t("sheet.logo")}>
@@ -77,7 +83,7 @@ export function TeamSheet({
             <PictureSource colors={colors} imageUrl={logo.imageUrl} hint={t("sheet.urlHint")} placeholder="https://example.com/logo.png" onChange={(imageUrl) => patchLogo({ imageUrl })} />
           </SettingsCard>
         </SettingsSection>
-        <SettingsSection title={t("sheet.members")} info={t("sheet.membersInfo")}>
+        <SettingsSection title={t("sheet.members")} info={group?.workspaceBinding ? w("fixedRoster") : t("sheet.membersInfo")}>
           <SettingsCard>
             {live.map((bot) => {
               const other = teamOf(bot.id, groups);
@@ -85,6 +91,7 @@ export function TeamSheet({
               return (
                 <SettingsSwitch
                   key={bot.id}
+                  disabled={!!group?.workspaceBinding}
                   label={bot.name}
                   hint={elsewhere ? t("sheet.onOtherTeam", { team: elsewhere.name || t("sheet.anotherTeam") }) : bot.title || undefined}
                   value={memberIds.includes(bot.id)}
@@ -117,7 +124,7 @@ export function TeamSheet({
             variant="default"
             label={group ? t("save") : t("sheet.createTeam")}
             disabled={!name.trim()}
-            onPress={() => onSave({ name: name.trim().slice(0, 60), logo, leadId: lead, memberIds: members.map((bot) => bot.id), instructions })}
+            onPress={() => onSave({ name: name.trim().slice(0, 60), logo, leadId: lead, memberIds: group?.workspaceBinding ? memberIds : members.map((bot) => bot.id), instructions, ...(group?.workspaceBinding ? {} : { asTemplate }) })}
           />
         </SheetActions>
       </Modal.Content>

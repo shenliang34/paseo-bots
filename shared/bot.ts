@@ -199,6 +199,8 @@ export const BotSchema = z.object({
    * that Paseo's sidebar and other agent dashboards list too. Existing chats stay where they are.
    */
   chatWorkspace: z.enum(["background", "visible"]).default("background"),
+  /** Only local project copies carry this. Never include it in portable bot files. */
+  workspaceBinding: z.object({ workspaceId: z.string().min(1), templateBotId: z.string().min(1) }).optional(),
   /** Paseo notifications when a reply finishes: for chats, also for routine runs, or never. */
   notify: z.enum(["chats", "all", "off"]).default("chats"),
   pinned: z.boolean().default(false),
@@ -256,6 +258,13 @@ export type TeamLogo = z.infer<typeof TeamLogoSchema>;
 export const BotGroupSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Existing teams are live templates by default. A workspace copy cannot be a source. */
+  asTemplate: z.boolean().optional(),
+  workspaceBinding: z.object({
+    workspaceId: z.string().min(1),
+    directory: z.string().min(1),
+    templateTeamId: z.string().min(1),
+  }).optional(),
   /** Null draws a logo from the team's id. */
   logo: TeamLogoSchema.nullable().default(null),
   /** The user's main contact for the team, who hands work to the others; null until one is picked. */

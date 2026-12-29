@@ -36,6 +36,9 @@ export function teamPrompt(group: BotGroup, bot: Bot, bots: readonly Bot[]): str
   const others = [...(lead && !isLead ? [lead] : []), ...members.filter((member) => member.id !== bot.id)].slice(0, ROSTER_MAX);
   const name = group.name.trim() || "Untitled";
   const parts = [
+    group.workspaceBinding
+      ? "This team belongs to one project workspace. Use list_bots to resolve the current project copies by ID before delegating. Use this workspace's working folder, not a template's path."
+      : "",
     isLead
       ? `You are the Chief of Staff of the "${name}" team and the user's main contact for it. Own the outcome: understand the request, decide what to handle yourself, hand parts to the teammates who fit them with ask_bot when that helps, and return one concise answer. Don't delegate trivial work to look busy, and never invent a teammate's progress or result.`
       : `You're on the "${name}" team.${lead ? ` ${lead.name} leads it.` : ""}`,
@@ -46,6 +49,7 @@ export function teamPrompt(group: BotGroup, bot: Bot, bots: readonly Bot[]): str
 }
 
 export interface TeamDraft {
+  asTemplate?: boolean;
   name: string;
   logo: TeamLogo | null;
   leadId: string | null;
@@ -58,9 +62,13 @@ export function saveTeam(groups: readonly BotGroup[], id: string | null, draft: 
   const teamId = id ?? newId;
   const joining = new Set(draft.memberIds);
   const existing = groups.find((group) => group.id === teamId);
-  const team: BotGroup = { id: teamId, ...draft, leadId: draft.leadId && joining.has(draft.leadId) ? draft.leadId : null, createdAt: existing?.createdAt ?? now, updatedAt: now };
+  if (existing?.workspaceBinding && (existing.memberIds.some((member) => !joining.has(member)) || draft.memberIds.some((member) => !existing.memberIds.includes(member)))) {
+    throw new Error("Workspace team members cannot be moved between teams.");
+  }
+  const team: BotGroup = { ...existing, id: teamId, ...draft, leadId: draft.leadId && joining.has(draft.leadId) ? draft.leadId : null, createdAt: existing?.createdAt ?? now, updatedAt: now };
   const others = groups.map((group) => {
     if (group.id === teamId) return team;
+    if (group.workspaceBinding && group.memberIds.some((member) => joining.has(member))) throw new Error("A workspace member belongs to its workspace team.");
     const memberIds = group.memberIds.filter((member) => !joining.has(member));
     const leadId = group.leadId && joining.has(group.leadId) ? null : group.leadId;
     return memberIds.length === group.memberIds.length && leadId === group.leadId ? group : { ...group, memberIds, leadId, updatedAt: now };

@@ -25,6 +25,10 @@ it, reply notifications, the Chats settings, visible chat workspaces, switching
 chats, a proposal that deletes a bot and recreates it under the same name, genui
 cards with their buttons, and the Simplified Chinese UI.
 
+## Workspace teams
+
+Run `node workspace-teams.mjs` from this directory to exercise the workspace panel in a fresh host with the scripted provider. The check opens a local workspace, activates a template, reloads, syncs edited roles, and verifies the lead chat's workspace ID. It captures both compact and wide layouts in `out/`. Use English or Simplified Chinese for this walkthrough.
+
 ## Learning command regression
 
 Run `node learn-command.mjs` after the setup above. The scripted provider exposes

@@ -22,6 +22,7 @@ import {
   type TeamLogo,
 } from "./bot";
 import { saveTeam, teamLogoOf, withoutBot } from "./groups";
+import { removeTeam } from "./workspace-teams";
 import { addMcpServers, forgetItem, mcpServerTested, setBotUses } from "./library";
 import { PALETTE_COUNT } from "./pixel";
 import { checkSameChat, describeSchedule, ScheduleInput, scheduleFrom } from "./routines";
@@ -358,6 +359,7 @@ function withFields(bot: Bot, fields: BotFieldValues, context: ApplyContext): Bo
   if (fields.instructions !== undefined) next.soul = fields.instructions.trim();
   if (fields.contact_bots !== undefined) next.contactBots = fields.contact_bots;
   if (fields.working_folder !== undefined) {
+    if (bot.workspaceBinding) throw new Error("The workspace sets this bot's working folder.");
     const folder = fields.working_folder?.trim() || null;
     if (folder && !folder.startsWith("/") && !/^[A-Za-z]:[\\/]/.test(folder)) throw new Error("A working folder needs an absolute path.");
     next.cwd = folder;
@@ -575,7 +577,7 @@ function applyChange(values: BotSettingsValues, change: Change, context: ApplyCo
     }
     case "delete_team": {
       const group = findTeam(values, change.team);
-      return { ...values, groups: groups.filter((entry) => entry.id !== group.id) };
+      return removeTeam(values, group.id);
     }
     case "set_skill": {
       const skill = findSkill(library, change.skill);

@@ -58,6 +58,9 @@ function FolderSection({ colors, bot, localHost, onPatch }: PanelProps) {
   ];
   const folderValue = bot.cwd === null ? (host.isLocal ? MANAGED : t("access.folder.choose")) : options.some((option) => option.value === bot.cwd) ? bot.cwd : custom;
   const pathError = pathText.trim() && !ABSOLUTE_PATH.test(pathText.trim()) ? t("access.folder.absolutePath") : null;
+  if (bot.workspaceBinding) {
+    return <SettingsCard><SettingsRow label={t("access.folder.title")} hint={bot.cwd ?? ""} /></SettingsCard>;
+  }
   return (
     <SettingsSection title={t("access.folder.title")} info={t("access.folder.info")}>
       <SettingsCard>
@@ -244,6 +247,7 @@ export function ModelSection({ colors, bot, localHost, onPatch }: PanelProps) {
             <SelectRow
               colors={colors}
               label={t("model.host")}
+              disabled={!!bot.workspaceBinding}
               hint={host.isLocal ? t("model.thisHost") : undefined}
               error={host.online ? null : t("model.hostOffline", { host: host.label })}
               value={bot.hostId ?? ""}

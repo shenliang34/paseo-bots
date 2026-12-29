@@ -24,7 +24,7 @@ export interface MergeableAgent {
 export function botWorkspaceIdentity(bot: string | BotWorkspaceIdentity): BotWorkspaceIdentity {
   return typeof bot === "string"
     ? { id: bot, name: "", cwd: null, chatWorkspace: "background" }
-    : { id: bot.id, name: bot.name, cwd: bot.cwd, chatWorkspace: bot.chatWorkspace };
+    : { id: bot.id, name: bot.name, cwd: bot.cwd, chatWorkspace: bot.chatWorkspace, ...(bot.workspaceBinding ? { workspaceBinding: bot.workspaceBinding } : {}) };
 }
 
 /** Follows every workspace page (including background ones), guarding against empty or repeated cursors. */

@@ -9,6 +9,7 @@ import { ActivityIndicator, BackHandler, Dimensions, type LayoutRectangle, Platf
 import { randomSeed } from "../shared/avatar";
 import { applyDefaults, DEFAULT_AUTO_RENAME, DEFAULT_BOT_DEFAULTS, DEFAULT_BOT_LIST_UI, defaultModel, EMPTY_LIBRARY, newBotId, newGroupId, presetFromBot, pushHistory, type Bot, type BotGroup, type BotListUi, type Library } from "../shared/bot";
 import { revealBot, saveTeam, teamTabs, withoutBot } from "../shared/groups";
+import { removeTeam } from "../shared/workspace-teams";
 import { addImportedBots } from "../shared/library";
 import { autoRenameModelLabel, chatSettingsDrift, displayTitle, formatProviderModel, startBotChat, syncBotWorkspaceTitle } from "../shared/chat";
 import { expandProviderSnapshotEntries } from "../shared/provider-snapshot";
@@ -657,7 +658,7 @@ function BotsSurfaceContent({ theme, layout, host, navigation, params, screen = 
   const deleteTeam = async (group: BotGroup) => {
     const confirmed = await confirmDialog({ title: t("surface.deleteTeamTitle"), message: t("surface.deleteTeamMessage", { name: group.name }), confirmLabel: t("common.delete"), cancelLabel: t("common.cancel"), destructive: true });
     if (!confirmed) return false;
-    await commit((values) => ({ ...values, groups: (values.groups ?? []).filter((entry) => entry.id !== group.id) }));
+    await commit((values) => removeTeam(values, group.id));
     return true;
   };
 

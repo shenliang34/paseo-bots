@@ -27,6 +27,8 @@ import { appSignIns } from "./shared/apps";
 import { proposalIdOf } from "./shared/proposals";
 import { APP_SIGN_IN_CARD, AppSignInSchema, helloRpc, ROUTINE_RUN_CARD, RoutineRunCardSchema } from "./shared/rpc";
 import { registerBotLearnCommand } from "./client/learn-command";
+import { WorkspaceTeamPanel } from "./client/teams/WorkspaceTeamPanel";
+import { workspaceStrings } from "./client/i18n/workspace-teams";
 
 /** The plugin's screen, under the id of the sidebar item it replaced so saved links still open it. */
 const BOTS_SCREEN = "bots";
@@ -153,6 +155,21 @@ export default function contribute(client: PluginClientContext) {
     });
   }
   registerBotLearnCommand(client);
+  client.addWorkspacePanel({
+    id: "workspace-team",
+    title: workspaceStrings.message("title"),
+    icon: "Users",
+    locations: ["workspace", "explorer"],
+    Component: WorkspaceTeamPanel,
+  });
+  client.addCommandCenterItem({
+    id: "open-workspace-team",
+    title: workspaceStrings.message("title"),
+    icon: "Users",
+    context: "workspace",
+    keywords: ["workspace team", "bots", "团队", "机器人"],
+    onSelect({ workspaceLayout }) { workspaceLayout.open({ panelId: "workspace-team" }); },
+  });
   client.addTimelineTransformer({
     id: "proposals",
     query: { itemType: "tool_call" },

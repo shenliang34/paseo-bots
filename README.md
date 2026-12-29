@@ -103,6 +103,17 @@ Routines run on the Paseo host while the daemon is up, and need the `paseo` CLI 
 
 Open **Team map → New team**, choose its members and a **Lead** (its Chief of Staff), and send your requests to the lead, who hands work to the others. **Permissions → Contact other bots** controls whether a bot may ask others for help. **Team map → Team file** imports and exports bots and teams.
 
+### Workspace teams
+
+In this fork, open an existing project workspace. Use **Ctrl+K** (macOS **Cmd+K**) and choose **Workspace team**. Select a template, check the folder and roster, then press **Enable team**. **Start team chat** opens a new draft with the lead. Select any member for a direct chat.
+
+* Regular teams are live templates by default. Choose an active lead and members on the current host. Turn off **Use as a workspace template** in the team editor to hide a source.
+* Each workspace gets one team with fresh bot IDs, chats and memory. The source supplies the roles, playbooks, models, approval modes and bot contact policy. Connected apps, MCP access, grants, skills and routines stay behind.
+* New chats and bot handoffs run in the exact selected workspace. The project bots can ask only one another through Bots. Workspaces pointing to the same directory still share the same files. Use separate worktrees to isolate code changes.
+* After editing the source, choose **Sync roles** in each workspace that needs the changes. Confirm the listed role and shared-instruction replacements. They affect new chats. Roster, identity, models, permissions and memory remain local. A missing template leaves the project team usable.
+
+在已有工作区按 **Ctrl+K**，搜索 **工作区团队**，选择模板并点击 **启用团队**。点击 **开始团队对话** 联系负责人，或选择单个成员。原团队在「团队图」中编辑，已有项目需要手动确认「同步职责」。
+
 ### Skills, tools and apps
 
 Open **Skills & Tools** at the bottom of the bot list, then switch items on for each bot under its **Skills** and **Access** settings.
