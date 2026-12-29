@@ -30,7 +30,11 @@ if (pkg.description !== manifest.description) fail("package.json description mus
 if (!manifest.requirements?.paseo) fail("paseo-plugin.json needs requirements.paseo");
 
 // Listing assets: package-relative PNGs that exist and ship in the package.
-const packed = new Set(JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" }))[0].files.map((file) => file.path));
+// Windows exposes npm as a .cmd shim. Use the current npm CLI directly without a shell.
+const npmCli = process.env.npm_execpath;
+const packArgs = ["pack", "--dry-run", "--json", "--ignore-scripts"];
+const pack = execFileSync(npmCli ? process.execPath : "npm", npmCli ? [npmCli, ...packArgs] : packArgs, { cwd: root, encoding: "utf8" });
+const packed = new Set(JSON.parse(pack)[0].files.map((file) => file.path));
 const asset = (where, file) => {
   if (/^https:\/\//.test(file)) return;
   if (!/\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(file)) fail(`${where}: ${file} is not a png, jpg, webp, gif, mp4 or webm`);
